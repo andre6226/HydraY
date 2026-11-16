@@ -9,9 +9,10 @@
 # the build machine.
 
 FROM debian:trixie-slim AS build
+# curl: make downloads the net from Hugging Face when the context lacks it.
 # llvm, libclang-rt-dev: llvm-profdata and the profile runtime for make pgo.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clang llvm libclang-rt-dev g++ make \
+    && apt-get install -y --no-install-recommends clang llvm libclang-rt-dev g++ make curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
