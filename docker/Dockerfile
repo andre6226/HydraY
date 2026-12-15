@@ -9,9 +9,10 @@
 # the build machine.
 
 FROM debian:trixie-slim AS build
+# curl: make downloads the net from Hugging Face when the context lacks it.
 # llvm, libclang-rt-dev: llvm-profdata and the profile runtime for make pgo.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends clang llvm libclang-rt-dev g++ make \
+    && apt-get install -y --no-install-recommends clang llvm libclang-rt-dev g++ make curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
@@ -53,3 +54,9 @@ COPY docker/datagen.sh engine/syzygy/fetch_syzygy.py engine/syzygy/syzygy-3-4-5.
 WORKDIR /hydray
 VOLUME ["/data"]
 ENTRYPOINT ["/hydray/datagen.sh"]
+# Used when the container starts with no arguments (a managed deployment execs
+# the entrypoint bare): seal a small shard often and upload it to the Hub, as
+# in compose.yaml's command:. Compose `command:` and `docker run` arguments
+# replace this CMD; a local run without HF_TOKEN passes its own (no --hf-repo),
+# since the upload is checked before the datagen starts.
+CMD ["--shard=750000", "--seal-on-exit", "--hf-repo=ThomasGhione/hydray", "--delete-after-upload"]
